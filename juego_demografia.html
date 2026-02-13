@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demografía — Juego de Estudio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e17;
+    --surface: #1a1929;
+    --surface2: #252438;
+    --orange: #ff6b35;
+    --orange2: #ff9a5c;
+    --gold: #ffd166;
+    --teal: #06d6a0;
+    --red: #ef476f;
+    --text: #fffffe;
+    --muted: #a7a9be;
+    --border: rgba(255,255,255,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── FONDO ANIMADO ── */
+  .bg-grid {
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,107,53,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,107,53,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+  .bg-blob {
+    position: fixed; border-radius: 50%; filter: blur(80px);
+    pointer-events: none; z-index: 0;
+  }
+  .blob1 { width:400px; height:400px; background:rgba(255,107,53,0.12); top:-100px; right:-100px; animation: drift 12s ease-in-out infinite alternate; }
+  .blob2 { width:300px; height:300px; background:rgba(6,214,160,0.08); bottom:-50px; left:-80px; animation: drift 16s ease-in-out infinite alternate-reverse; }
+  @keyframes drift { from{transform:translate(0,0)} to{transform:translate(30px,40px)} }
+
+  /* ── WRAPPER ── */
+  .wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* ── HEADER ── */
+  header { text-align: center; padding: 3rem 0 2rem; }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.2rem, 6vw, 3.5rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--orange), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    line-height: 1.1;
+  }
+  header p { color: var(--muted); font-size: 1.05rem; margin-top: .6rem; }
+
+  /* ── SCORE BAR ── */
+  .scorebar {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+  .chip {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 999px; padding: .4rem 1.2rem;
+    font-family: 'Syne', sans-serif; font-size: .9rem; font-weight: 700;
+    display: flex; align-items: center; gap: .4rem;
+  }
+  .chip span { color: var(--orange); }
+
+  /* ── MENÚ DE MODOS ── */
+  #menu { animation: fadeUp .5s ease; }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+  @media(max-width:480px){ .mode-grid { grid-template-columns: 1fr; } }
+  .mode-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 1.6rem;
+    cursor: pointer; transition: all .25s ease;
+    position: relative; overflow: hidden;
+  }
+  .mode-card:hover {
+    border-color: var(--orange);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 40px rgba(255,107,53,0.15);
+  }
+  .mode-card::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(255,107,53,0.06), transparent);
+    opacity: 0; transition: opacity .25s;
+  }
+  .mode-card:hover::before { opacity: 1; }
+  .mode-icon { font-size: 2.2rem; margin-bottom: .7rem; }
+  .mode-card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem; margin-bottom: .3rem; }
+  .mode-card p { color: var(--muted); font-size: .88rem; line-height: 1.4; }
+
+  /* ── PANTALLA DE JUEGO ── */
+  #game { display: none; animation: fadeUp .4s ease; }
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-label { display: flex; justify-content: space-between; color: var(--muted); font-size: .85rem; margin-bottom: .5rem; }
+  .progress-bar { height: 6px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+  .progress-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--orange), var(--gold));
+    transition: width .4s ease;
+  }
+
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px; padding: 2rem;
+    margin-bottom: 1.5rem;
+  }
+  .q-badge {
+    display: inline-block;
+    background: rgba(255,107,53,0.15); color: var(--orange2);
+    border-radius: 999px; padding: .2rem .8rem;
+    font-size: .8rem; font-weight: 500; margin-bottom: 1rem;
+  }
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.05rem, 3vw, 1.3rem);
+    font-weight: 700; line-height: 1.4;
+  }
+
+  /* ── OPCIONES ── */
+  .options { display: grid; gap: .75rem; }
+  .opt {
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.3rem;
+    cursor: pointer; font-size: .98rem; line-height: 1.4;
+    transition: all .2s ease; text-align: left;
+    display: flex; align-items: center; gap: .8rem;
+  }
+  .opt-letter {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: .85rem;
+    flex-shrink: 0; transition: all .2s;
+  }
+  .opt:hover:not(.disabled) { border-color: var(--orange); background: rgba(255,107,53,0.07); }
+  .opt:hover:not(.disabled) .opt-letter { background: var(--orange); color: white; border-color: var(--orange); }
+  .opt.correct { border-color: var(--teal); background: rgba(6,214,160,0.1); }
+  .opt.correct .opt-letter { background: var(--teal); color: #0f0e17; border-color: var(--teal); }
+  .opt.wrong { border-color: var(--red); background: rgba(239,71,111,0.1); }
+  .opt.wrong .opt-letter { background: var(--red); color: white; border-color: var(--red); }
+  .opt.disabled { cursor: default; }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    border-radius: 12px; padding: 1rem 1.3rem;
+    margin-top: 1rem; display: none;
+    font-size: .95rem; line-height: 1.5;
+  }
+  .feedback.show { display: block; animation: fadeUp .3s ease; }
+  .feedback.ok { background: rgba(6,214,160,0.12); border: 1px solid rgba(6,214,160,0.3); color: #06d6a0; }
+  .feedback.ko { background: rgba(239,71,111,0.12); border: 1px solid rgba(239,71,111,0.3); color: #ef476f; }
+
+  /* ── MODO COMPLETAR ── */
+  .fill-wrap { margin-top: 1.2rem; }
+  .fill-input {
+    width: 100%; padding: .9rem 1.2rem;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 1rem;
+    outline: none; transition: border .2s;
+  }
+  .fill-input:focus { border-color: var(--orange); }
+  .fill-input.correct { border-color: var(--teal); background: rgba(6,214,160,0.07); }
+  .fill-input.wrong { border-color: var(--red); background: rgba(239,71,111,0.07); }
+
+  /* ── MODO EMPAREJAR ── */
+  .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: 1rem; }
+  .match-col { display: flex; flex-direction: column; gap: .6rem; }
+  .match-item {
+    background: var(--surface2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: .8rem 1rem;
+    cursor: pointer; font-size: .9rem; line-height: 1.3;
+    transition: all .2s; user-select: none;
+  }
+  .match-item:hover:not(.used):not(.disabled) { border-color: var(--orange2); }
+  .match-item.selected { border-color: var(--gold); background: rgba(255,209,102,0.1); }
+  .match-item.matched { border-color: var(--teal); background: rgba(6,214,160,0.1); color: var(--teal); cursor: default; }
+  .match-item.error { border-color: var(--red); background: rgba(239,71,111,0.1); animation: shake .3s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+
+  /* ── BOTÓN SIGUIENTE ── */
+  .btn-next {
+    width: 100%; padding: 1rem;
+    background: linear-gradient(135deg, var(--orange), var(--orange2));
+    color: white; border: none; border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; margin-top: 1rem;
+    transition: all .2s; display: none;
+    box-shadow: 0 4px 20px rgba(255,107,53,0.3);
+  }
+  .btn-next:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(255,107,53,0.4); }
+  .btn-next.show { display: block; animation: fadeUp .3s ease; }
+
+  /* ── PANTALLA FINAL ── */
+  #result { display: none; text-align: center; animation: fadeUp .5s ease; }
+  .result-circle {
+    width: 120px; height: 120px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--orange), var(--gold));
+    display: flex; align-items: center; justify-content: center;
+    margin: 2rem auto 1rem;
+    font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800;
+    box-shadow: 0 0 60px rgba(255,107,53,0.4);
+  }
+  #result h2 { font-family: 'Syne', sans-serif; font-size: 1.8rem; font-weight: 800; margin-bottom: .5rem; }
+  #result p { color: var(--muted); font-size: 1rem; margin-bottom: 1.5rem; }
+  .stars { font-size: 2rem; margin: .5rem 0 1rem; }
+  .btn-menu {
+    padding: .9rem 2.5rem;
+    background: var(--surface2); border: 1.5px solid var(--border);
+    color: var(--text); border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; margin: .4rem; transition: all .2s;
+  }
+  .btn-menu:hover { border-color: var(--orange); }
+  .btn-primary {
+    padding: .9rem 2.5rem;
+    background: linear-gradient(135deg, var(--orange), var(--orange2));
+    color: white; border: none; border-radius: 12px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; margin: .4rem; transition: all .2s;
+    box-shadow: 0 4px 20px rgba(255,107,53,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+
+  @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-blob blob1"></div>
+<div class="bg-blob blob2"></div>
+
+<div class="wrap">
+  <header>
+    <h1>Tema 10<br>El estudio de la población</h1>
+    <p>Elige un modo de juego para repasar el tema</p>
+  </header>
+
+  <div class="scorebar">
+    <div class="chip">🏆 Puntos: <span id="totalScore">0</span></div>
+    <div class="chip">🔥 Racha: <span id="streak">0</span></div>
+  </div>
+
+  <!-- MENÚ -->
+  <div id="menu">
+    <div class="mode-grid">
+      <div class="mode-card" onclick="startMode('test')">
+        <div class="mode-icon">🧠</div>
+        <h3>Test</h3>
+        <p>Responde preguntas de opción múltiple sobre todos los conceptos del tema.</p>
+      </div>
+      <div class="mode-card" onclick="startMode('fill')">
+        <div class="mode-icon">✍️</div>
+        <h3>Completa la frase</h3>
+        <p>Escribe la palabra o cifra que falta en definiciones y fórmulas clave.</p>
+      </div>
+      <div class="mode-card" onclick="startMode('match')">
+        <div class="mode-icon">🔗</div>
+        <h3>Empareja</h3>
+        <p>Une cada concepto con su definición correcta antes de que se acabe el tiempo.</p>
+      </div>
+      <div class="mode-card" onclick="startMode('true')">
+        <div class="mode-icon">⚡</div>
+        <h3>Verdadero o Falso</h3>
+        <p>Decide rápido si cada afirmación es correcta o incorrecta.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- JUEGO -->
+  <div id="game">
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span id="modeLabel">Test</span>
+        <span id="qCount">1 / 10</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </div>
+    <div id="questionArea"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()">Siguiente →</button>
+  </div>
+
+  <!-- RESULTADO -->
+  <div id="result">
+    <div class="result-circle" id="resultScore"></div>
+    <div class="stars" id="resultStars"></div>
+    <h2 id="resultTitle"></h2>
+    <p id="resultMsg"></p>
+    <div>
+      <button class="btn-primary" onclick="restartMode()">Jugar de nuevo</button>
+      <button class="btn-menu" onclick="goMenu()">Menú</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// BANCO DE PREGUNTAS
+// ══════════════════════════════════════════════
+
+const testQuestions = [
+  {
+    q: "¿Qué es la tasa de natalidad?",
+    opts: ["Número de muertes por cada 1000 habitantes","Número de nacimientos por cada 1000 habitantes","Media de hijos por mujer en edad fértil","Diferencia entre nacimientos y defunciones"],
+    a: 1, exp: "La tasa de natalidad mide los nacimientos por cada 1000 habitantes al año. Se expresa en tantos por mil (‰)."
+  },
+  {
+    q: "¿Cuál es la fórmula de la tasa de natalidad?",
+    opts: ["(defunciones / población total) × 1000","(nacimientos / mujeres fértiles) × 1000","(nacimientos / población total) × 1000","(nacimientos − defunciones) × 100"],
+    a: 2, exp: "Tasa de natalidad = (nacimientos en un año / población total) × 1000"
+  },
+  {
+    q: "¿Cuántos hijos por mujer se necesitan para que la población se mantenga estable?",
+    opts: ["1,5 hijos","2,1 hijos","2,5 hijos","3,0 hijos"],
+    a: 1, exp: "La tasa de fecundidad de reemplazo es de 2,1 hijos por mujer. Por debajo, la población disminuye."
+  },
+  {
+    q: "¿Qué es la tasa de fecundidad?",
+    opts: ["Número de nacimientos por cada 1000 habitantes","Número de hijos por mujer en edad fértil en un año","Porcentaje de mujeres en edad fértil","Media de edad de las madres al tener su primer hijo"],
+    a: 1, exp: "La tasa de fecundidad relaciona los nacidos en un año con el número de mujeres en edad fértil."
+  },
+  {
+    q: "¿Qué mide la tasa de mortalidad infantil?",
+    opts: ["Muertes de mayores de 65 años por cada 1000","Muertes de menores de 12 años por cada 1000 nacidos","Esperanza de vida al nacer","Porcentaje de niños que llegan a la edad adulta"],
+    a: 1, exp: "Mide los niños/as menores de 12 años que mueren por cada 1000 personas nacidas en un año. Refleja el nivel de desarrollo sanitario."
+  },
+  {
+    q: "¿Cómo se calcula el crecimiento natural o vegetativo?",
+    opts: ["Natalidad + Mortalidad","Natalidad − Mortalidad","Natalidad × Mortalidad","(Natalidad − Mortalidad) ÷ 10"],
+    a: 3, exp: "El crecimiento natural = (tasa de natalidad − tasa de mortalidad) ÷ 10. Puede ser positivo o negativo."
+  },
+  {
+    q: "¿Qué se añade al crecimiento natural para obtener el crecimiento real?",
+    opts: ["La tasa de fecundidad","La esperanza de vida","Los movimientos migratorios","La mortalidad infantil"],
+    a: 2, exp: "La tasa de crecimiento real incluye los movimientos migratorios (inmigrantes y emigrantes) además del crecimiento natural."
+  },
+  {
+    q: "¿Cómo se clasifica un crecimiento natural que supera el 3%?",
+    opts: ["Bajo","Moderado","Alto","Muy bajo"],
+    a: 2, exp: "Alto: supera el 3% | Moderado: entre 1% y 2% | Bajo: inferior al 1%"
+  },
+  {
+    q: "¿Cuál es la esperanza de vida aproximada en los países enriquecidos actualmente?",
+    opts: ["60 años","68 años","78 años","85 años"],
+    a: 2, exp: "En los países enriquecidos la esperanza de vida se sitúa en torno a los 78 años. En África subsahariana no llega a los 60."
+  },
+  {
+    q: "¿Por qué el crecimiento natural puede ser negativo en los países enriquecidos?",
+    opts: ["Porque tienen muchos más nacimientos que muertes","Porque la natalidad ha descendido por debajo de la mortalidad","Porque tienen mucha emigración","Porque la mortalidad infantil es muy alta"],
+    a: 1, exp: "En los países ricos, la baja natalidad combinada con una población envejecida (más muertes) puede hacer que las defunciones superen a los nacimientos."
+  },
+  {
+    q: "¿Qué fenómeno caracteriza la población de los países enriquecidos?",
+    opts: ["Crecimiento acelerado","Envejecimiento de la población","Alta tasa de natalidad","Exceso de mano de obra joven"],
+    a: 1, exp: "Los países enriquecidos presentan un claro envejecimiento por el aumento de la esperanza de vida y la disminución de la natalidad."
+  },
+  {
+    q: "¿Qué porcentaje de la población de los países empobrecidos tiene menos de 15 años?",
+    opts: ["Menos del 15%","Alrededor del 20%","Más del 30%","Exactamente el 8%"],
+    a: 2, exp: "En países empobrecidos, la población menor de 15 años supera el 30%, mientras que los mayores de 65 años solo alcanzan el 8%."
+  },
+  {
+    q: "¿Qué es la esperanza de vida al nacer?",
+    opts: ["El número máximo de años que puede vivir una persona","La media de años que puede vivir un recién nacido según la mortalidad de su país","El porcentaje de personas que llegan a los 65 años","La edad media de fallecimiento"],
+    a: 1, exp: "Se calcula como la media de años que puede vivir un recién nacido según las tasas de mortalidad de su país en ese momento."
+  },
+  {
+    q: "Hasta el siglo XVIII, ¿cómo era el crecimiento de la población?",
+    opts: ["Muy acelerado","Negativo en toda Europa","Lento, debido a hambrunas, guerras y epidemias","Estable gracias al comercio"],
+    a: 2, exp: "Hasta el siglo XVIII el crecimiento fue lento por la alta mortalidad provocada por hambrunas, malas cosechas, guerras y epidemias."
+  },
+  {
+    q: "¿Qué reto plantea el envejecimiento de la población en los países ricos?",
+    opts: ["Falta de recursos naturales","Descompensación entre trabajadores activos y pensionistas","Exceso de mano de obra joven","Aumento de la mortalidad infantil"],
+    a: 1, exp: "Con más pensionistas y menos trabajadores activos, el sistema de pensiones y los servicios sanitarios se ven presionados."
+  }
+];
+
+const fillQuestions = [
+  { q:"La tasa de natalidad se expresa en tantos por ___.", a:"mil", alt:["1000","‰"] },
+  { q:"Para que la población se mantenga estable, la tasa de fecundidad debe ser de ___ hijos por mujer.", a:"2,1", alt:["2.1"] },
+  { q:"El crecimiento natural es la diferencia entre los ___ y las defunciones.", a:"nacimientos", alt:["nacimientos"] },
+  { q:"Al añadir los movimientos ___ al crecimiento natural, se obtiene la tasa de crecimiento real.", a:"migratorios", alt:["migratorios","migración"] },
+  { q:"La esperanza de vida en los países enriquecidos se sitúa en torno a los ___ años.", a:"78", alt:["78"] },
+  { q:"El crecimiento natural se considera ALTO si supera el ___.", a:"3%", alt:["3","3 %"] },
+  { q:"La mortalidad infantil mide las muertes de niños menores de ___ años por cada 1000 nacidos.", a:"12", alt:["doce"] },
+  { q:"La tasa de fecundidad relaciona los nacimientos con las mujeres en edad ___.", a:"fértil", alt:["fértil"] },
+  { q:"En los países empobrecidos, la población menor de 15 años supera el ___ %.", a:"30", alt:["30%","treinta"] },
+  { q:"El período de mayor crecimiento demográfico se inició en el siglo ___.", a:"XX", alt:["20","veinte","xx"] },
+];
+
+const matchSets = [
+  {
+    title: "Conceptos y definiciones",
+    pairs: [
+      { term:"Tasa de natalidad", def:"Nacimientos por cada 1000 hab." },
+      { term:"Tasa de fecundidad", def:"Hijos por mujer en edad fértil" },
+      { term:"Tasa de mortalidad", def:"Fallecimientos por cada 1000 hab." },
+      { term:"Crecimiento natural", def:"Diferencia entre nacimientos y muertes" },
+      { term:"Crecimiento real", def:"Crecimiento natural + migraciones" },
+      { term:"Esperanza de vida", def:"Media de años que vive un recién nacido" },
+    ]
+  },
+  {
+    title: "Países y características",
+    pairs: [
+      { term:"Países enriquecidos", def:"Población envejecida" },
+      { term:"Países empobrecidos", def:"Población joven (>30% menores de 15)" },
+      { term:"África subsahariana", def:"Esperanza de vida menor de 60 años" },
+      { term:"Europa", def:"Crecimiento natural negativo o muy bajo" },
+      { term:"Relevo generacional", def:"Asegurado si hay muchos jóvenes" },
+      { term:"Planificación familiar", def:"Política para reducir la natalidad" },
+    ]
+  }
+];
+
+const truefalse = [
+  { q:"La tasa de natalidad se expresa en tantos por mil.", a:true, exp:"Correcto. Tanto la natalidad como la mortalidad se expresan en ‰ (por mil)." },
+  { q:"Una tasa de fecundidad de 1,8 hijos garantiza el reemplazo generacional.", a:false, exp:"Falso. El mínimo para el reemplazo es 2,1. Con 1,8 la población disminuye." },
+  { q:"El crecimiento natural puede ser negativo.", a:true, exp:"Correcto. Si las defunciones superan a los nacimientos, el crecimiento es negativo." },
+  { q:"La esperanza de vida en África subsahariana supera los 75 años.", a:false, exp:"Falso. En África subsahariana solo llega a los 60 años, mientras los países ricos están en torno a 78." },
+  { q:"La tasa de crecimiento real incluye los movimientos migratorios.", a:true, exp:"Correcto. Crecimiento real = crecimiento natural + saldo migratorio." },
+  { q:"Un crecimiento natural del 2% se considera bajo.", a:false, exp:"Falso. Entre 1% y 2% es moderado. Bajo es inferior al 1%." },
+  { q:"En los países empobrecidos, más del 30% de la población tiene menos de 15 años.", a:true, exp:"Correcto. Y los mayores de 65 solo representan el 8%." },
+  { q:"La tasa de mortalidad infantil mide las muertes de menores de 12 años por cada 1000 nacidos.", a:true, exp:"Correcto. Es un indicador clave del nivel de desarrollo de un país." },
+  { q:"El crecimiento histórico de la población fue siempre rápido y constante.", a:false, exp:"Falso. Hasta el siglo XVIII fue lento por hambrunas, guerras y epidemias." },
+  { q:"La descompensación entre trabajadores y pensionistas es un reto de los países enriquecidos.", a:true, exp:"Correcto. El envejecimiento genera más pensionistas con menos trabajadores activos para sostenerlos." },
+  { q:"La tasa de fecundidad de reemplazo es de 3,5 hijos por mujer.", a:false, exp:"Falso. Es de 2,1 hijos por mujer." },
+  { q:"El crecimiento natural fue bajo hasta el siglo XIX por la alta mortalidad.", a:true, exp:"Correcto. A pesar de la alta natalidad, la mortalidad también era muy alta, frenando el crecimiento." },
+];
+
+// ══════════════════════════════════════════════
+// ESTADO
+// ══════════════════════════════════════════════
+let currentMode = '';
+let questions = [];
+let qIndex = 0;
+let score = 0;
+let totalScore = parseInt(localStorage.getItem('demoScore') || 0);
+let streak = 0;
+let answered = false;
+let matchState = {};
+
+function saveScore() {
+  localStorage.setItem('demoScore', totalScore);
+  document.getElementById('totalScore').textContent = totalScore;
+  document.getElementById('streak').textContent = streak;
+}
+
+// ══════════════════════════════════════════════
+// NAVEGACIÓN
+// ══════════════════════════════════════════════
+function startMode(mode) {
+  currentMode = mode;
+  qIndex = 0; score = 0; answered = false;
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('game').style.display = 'block';
+
+  const labels = { test:'Test', fill:'Completa la frase', match:'Empareja', true:'Verdadero o Falso' };
+  document.getElementById('modeLabel').textContent = labels[mode];
+
+  if (mode === 'test') {
+    questions = shuffle([...testQuestions]).slice(0, 10);
+  } else if (mode === 'fill') {
+    questions = shuffle([...fillQuestions]);
+  } else if (mode === 'match') {
+    questions = shuffle([...matchSets]);
+  } else if (mode === 'true') {
+    questions = shuffle([...truefalse]).slice(0, 12);
+  }
+  renderQuestion();
+}
+
+function goMenu() {
+  document.getElementById('game').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('menu').style.display = 'block';
+}
+
+function restartMode() {
+  startMode(currentMode);
+}
+
+// ══════════════════════════════════════════════
+// RENDERIZAR PREGUNTAS
+// ══════════════════════════════════════════════
+function renderQuestion() {
+  answered = false;
+  const total = questions.length;
+  document.getElementById('qCount').textContent = `${qIndex+1} / ${total}`;
+  document.getElementById('progressFill').style.width = `${(qIndex/total)*100}%`;
+  document.getElementById('btnNext').classList.remove('show');
+
+  const area = document.getElementById('questionArea');
+
+  if (currentMode === 'test') renderTest(area);
+  else if (currentMode === 'fill') renderFill(area);
+  else if (currentMode === 'match') renderMatch(area);
+  else if (currentMode === 'true') renderTrue(area);
+}
+
+function renderTest(area) {
+  const q = questions[qIndex];
+  const letters = ['A','B','C','D'];
+  area.innerHTML = `
+    <div class="question-card">
+      <div class="q-badge">Pregunta ${qIndex+1}</div>
+      <div class="question-text">${q.q}</div>
+    </div>
+    <div class="options">
+      ${q.opts.map((o,i) => `
+        <button class="opt" onclick="answerTest(${i})" id="opt${i}">
+          <span class="opt-letter">${letters[i]}</span>
+          ${o}
+        </button>`).join('')}
+    </div>
+    <div class="feedback" id="feedback"></div>`;
+}
+
+function answerTest(i) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qIndex];
+  const fb = document.getElementById('feedback');
+  document.querySelectorAll('.opt').forEach(o => o.classList.add('disabled'));
+  if (i === q.a) {
+    document.getElementById(`opt${i}`).classList.add('correct');
+    fb.className = 'feedback show ok';
+    fb.innerHTML = `✅ <strong>¡Correcto!</strong> ${q.exp}`;
+    score++; streak++;
+    totalScore += (streak > 2 ? 15 : 10);
+  } else {
+    document.getElementById(`opt${i}`).classList.add('wrong');
+    document.getElementById(`opt${q.a}`).classList.add('correct');
+    fb.className = 'feedback show ko';
+    fb.innerHTML = `❌ <strong>Incorrecto.</strong> ${q.exp}`;
+    streak = 0;
+  }
+  saveScore();
+  document.getElementById('btnNext').classList.add('show');
+}
+
+function renderFill(area) {
+  const q = questions[qIndex];
+  area.innerHTML = `
+    <div class="question-card">
+      <div class="q-badge">Completa</div>
+      <div class="question-text">${q.q}</div>
+    </div>
+    <div class="fill-wrap">
+      <input class="fill-input" id="fillInput" placeholder="Escribe tu respuesta..." autocomplete="off"
+        onkeydown="if(event.key==='Enter')checkFill()">
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <button class="btn-next show" style="margin-top:.75rem" onclick="checkFill()">Comprobar</button>`;
+  setTimeout(() => document.getElementById('fillInput').focus(), 100);
+}
+
+function checkFill() {
+  if (answered) return;
+  const q = questions[qIndex];
+  const val = document.getElementById('fillInput').value.trim().toLowerCase();
+  const correct = [q.a.toLowerCase(), ...(q.alt || []).map(x=>x.toLowerCase())];
+  const fb = document.getElementById('feedback');
+  answered = true;
+  document.getElementById('fillInput').disabled = true;
+  if (correct.includes(val)) {
+    document.getElementById('fillInput').classList.add('correct');
+    fb.className = 'feedback show ok';
+    fb.innerHTML = `✅ <strong>¡Correcto!</strong>`;
+    score++; streak++; totalScore += 10;
+  } else {
+    document.getElementById('fillInput').classList.add('wrong');
+    fb.className = 'feedback show ko';
+    fb.innerHTML = `❌ <strong>Respuesta correcta:</strong> <strong>${q.a}</strong>`;
+    streak = 0;
+  }
+  saveScore();
+  const btn = document.querySelector('.btn-next.show');
+  if(btn){ btn.onclick = nextQuestion; btn.textContent = 'Siguiente →'; }
+}
+
+function renderMatch(area) {
+  const set = questions[qIndex];
+  const pairs = shuffle([...set.pairs]);
+  const terms = pairs.map(p => p.term);
+  const defs = shuffle(pairs.map(p => p.def));
+  matchState = { pairs, terms, defs, selected: null, side: null, matched: new Set(), errors: 0 };
+
+  area.innerHTML = `
+    <div class="question-card">
+      <div class="q-badge">Empareja — ${set.title}</div>
+      <div class="question-text">Selecciona un concepto y luego su definición</div>
+    </div>
+    <div class="match-grid">
+      <div class="match-col" id="colTerms">
+        ${terms.map((t,i) => `<div class="match-item" id="term${i}" onclick="selectMatch('term',${i})">${t}</div>`).join('')}
+      </div>
+      <div class="match-col" id="colDefs">
+        ${defs.map((d,i) => `<div class="match-item" id="def${i}" onclick="selectMatch('def',${i})">${d}</div>`).join('')}
+      </div>
+    </div>
+    <div class="feedback" id="feedback"></div>`;
+}
+
+function selectMatch(side, idx) {
+  const ms = matchState;
+  const el = document.getElementById(`${side}${idx}`);
+  if (el.classList.contains('matched')) return;
+
+  if (ms.side === null) {
+    ms.selected = idx; ms.side = side;
+    document.querySelectorAll('.match-item').forEach(e => e.classList.remove('selected'));
+    el.classList.add('selected');
+  } else {
+    if (ms.side === side) {
+      document.querySelectorAll('.match-item').forEach(e => e.classList.remove('selected'));
+      ms.selected = idx; ms.side = side;
+      el.classList.add('selected');
+      return;
+    }
+    const termIdx = side === 'def' ? ms.selected : idx;
+    const defIdx  = side === 'def' ? idx : ms.selected;
+    const term = ms.terms[termIdx];
+    const def  = ms.defs[defIdx];
+    const correct = ms.pairs.find(p => p.term === term)?.def === def;
+
+    if (correct) {
+      document.getElementById(`term${termIdx}`).classList.add('matched');
+      document.getElementById(`def${defIdx}`).classList.add('matched');
+      ms.matched.add(term);
+      if (ms.matched.size === ms.pairs.length) {
+        const fb = document.getElementById('feedback');
+        fb.className = 'feedback show ok';
+        fb.innerHTML = `✅ <strong>¡Todos emparejados!</strong> ${ms.errors === 0 ? 'Sin errores. ¡Perfecto!' : `${ms.errors} error(es).`}`;
+        score++; totalScore += (ms.errors === 0 ? 15 : 8);
+        saveScore();
+        document.getElementById('btnNext').classList.add('show');
+      }
+    } else {
+      ms.errors++;
+      streak = 0; saveScore();
+      const tEl = document.getElementById(`term${termIdx}`);
+      const dEl = document.getElementById(`def${defIdx}`);
+      tEl.classList.add('error'); dEl.classList.add('error');
+      setTimeout(() => { tEl.classList.remove('error','selected'); dEl.classList.remove('error','selected'); }, 500);
+    }
+    ms.selected = null; ms.side = null;
+    document.querySelectorAll('.match-item:not(.matched)').forEach(e => e.classList.remove('selected'));
+  }
+}
+
+function renderTrue(area) {
+  const q = questions[qIndex];
+  area.innerHTML = `
+    <div class="question-card">
+      <div class="q-badge">Verdadero o Falso</div>
+      <div class="question-text">${q.q}</div>
+    </div>
+    <div class="options">
+      <button class="opt" onclick="answerTrue(true)" id="optT">
+        <span class="opt-letter">V</span> Verdadero
+      </button>
+      <button class="opt" onclick="answerTrue(false)" id="optF">
+        <span class="opt-letter">F</span> Falso
+      </button>
+    </div>
+    <div class="feedback" id="feedback"></div>`;
+}
+
+function answerTrue(val) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qIndex];
+  const fb = document.getElementById('feedback');
+  document.querySelectorAll('.opt').forEach(o => o.classList.add('disabled'));
+  const chosen = val ? 'optT' : 'optF';
+  const correct = val ? 'optT' : 'optF';
+  const correctEl = q.a ? 'optT' : 'optF';
+  if (val === q.a) {
+    document.getElementById(chosen).classList.add('correct');
+    fb.className = 'feedback show ok';
+    fb.innerHTML = `✅ <strong>¡Correcto!</strong> ${q.exp}`;
+    score++; streak++; totalScore += 10;
+  } else {
+    document.getElementById(chosen).classList.add('wrong');
+    document.getElementById(correctEl).classList.add('correct');
+    fb.className = 'feedback show ko';
+    fb.innerHTML = `❌ <strong>Incorrecto.</strong> ${q.exp}`;
+    streak = 0;
+  }
+  saveScore();
+  document.getElementById('btnNext').classList.add('show');
+}
+
+// ══════════════════════════════════════════════
+// SIGUIENTE / FIN
+// ══════════════════════════════════════════════
+function nextQuestion() {
+  qIndex++;
+  if (qIndex >= questions.length) showResult();
+  else renderQuestion();
+}
+
+function showResult() {
+  document.getElementById('game').style.display = 'none';
+  const res = document.getElementById('result');
+  res.style.display = 'block';
+  const total = questions.length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('resultScore').textContent = pct + '%';
+  let stars = pct >= 90 ? '⭐⭐⭐' : pct >= 60 ? '⭐⭐' : '⭐';
+  let title = pct >= 90 ? '¡Excelente!' : pct >= 60 ? '¡Bien hecho!' : 'Sigue practicando';
+  let msg = pct >= 90 ? `Has acertado ${score} de ${total}. ¡Dominas el tema!`
+           : pct >= 60 ? `Has acertado ${score} de ${total}. Repasa los errores.`
+           : `Has acertado ${score} de ${total}. Te recomiendo repasar el PDF.`;
+  document.getElementById('resultStars').textContent = stars;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+}
+
+// ══════════════════════════════════════════════
+// UTIL
+// ══════════════════════════════════════════════
+function shuffle(arr) {
+  for (let i = arr.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i+1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Cargar puntuación guardada
+document.getElementById('totalScore').textContent = totalScore;
+</script>
+</body>
+</html>
